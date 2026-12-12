@@ -1,0 +1,55 @@
+
+name: Playwright API Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    name: Run Playwright API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # Step 1: Download repository code
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # Step 2: Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      # Step 3: Install project dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # Step 4: Install Chromium
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Step 5: Check TypeScript
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+
+      # Step 6: Execute API tests
+      - name: Run API tests
+        run: npx playwright test tests/api --project=chromium --reporter=html
+
+      # Step 7: Upload HTML report
+      - name: Upload Playwright Report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-api-report
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
